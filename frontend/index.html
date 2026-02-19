@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Vision - Object Detection</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔍 Smart Vision</h1>
+            <p>Real-time Object Detection (5 Feet Range)</p>
+        </header>
+
+        <div class="video-container">
+            <img id="videoFeed" src="/video_feed" alt="Video Stream">
+            
+            <div class="detection-info" id="detectionInfo">
+                <h3>Current Detection</h3>
+                <p id="objectName">No object detected</p>
+                <p id="confidence"></p>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button id="audioBtn" onclick="toggleAudio()">🔊 Audio: ON</button>
+            <button onclick="refreshStream()">🔄 Refresh Stream</button>
+        </div>
+
+        <footer>
+            <p>Powered by YOLOv8 & Flask | Made by Prashanth28222</p>
+        </footer>
+    </div>
+
+    <script>
+        let audioEnabled = true;
+
+        // Update detection info every second
+        setInterval(() => {
+            fetch('/detection')
+                .then(response => response.json())
+                .then(data => {
+                    const objName = document.getElementById('objectName');
+                    const conf = document.getElementById('confidence');
+                    
+                    if (data.object) {
+                        objName.textContent = `Detected: ${data.object}`;
+                        objName.style.color = '#4CAF50';
+                        conf.textContent = `Confidence: ${(data.confidence * 100).toFixed(0)}%`;
+                    } else {
+                        objName.textContent = 'No object detected';
+                        objName.style.color = '#999';
+                        conf.textContent = '';
+                    }
+                })
+                .catch(err => console.error('Detection fetch error:', err));
+        }, 1000);
+
+        // Toggle audio on/off
+        function toggleAudio() {
+            fetch('/toggle_audio', {method: 'POST'})
+                .then(response => response.json())
+                .then(data => {
+                    audioEnabled = data.audio_enabled;
+                    const btn = document.getElementById('audioBtn');
+                    if (audioEnabled) {
+                        btn.textContent = '🔊 Audio: ON';
+                        btn.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+                    } else {
+                        btn.textContent = '🔇 Audio: OFF';
+                        btn.style.background = 'linear-gradient(135deg, #999 0%, #666 100%)';
+                    }
+                })
+                .catch(err => console.error('Audio toggle error:', err));
+        }
+
+        // Refresh video stream
+        function refreshStream() {
+            document.getElementById('videoFeed').src = '/video_feed?' + new Date().getTime();
+        }
+    </script>
+</body>
+</html>
